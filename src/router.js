@@ -363,6 +363,10 @@ export const router = createBrowserRouter([
                 Component: AnimalSpeciesPageWithPermission
               },
               {
+                path: PET_SHOP_MY_APPLICATION_PATH,
+                Component: PetShopMyApplicationPageWithPermission,
+              },
+              {
                 path: PET_SHOP_MY_APPLICATION_ROUTE,
                 Component: PetShopMyApplicationPageWithPermission,
               },

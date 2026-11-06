@@ -94,15 +94,19 @@ export const getCurrentOffice = () => {
 };
 
 export const getHeader = () => {
-  const userDataStr = encryptStorage.getItem("userAuthDetails");
-  if (!userDataStr) return null;
+  try {
+    const userDataStr = encryptStorage.getItem("userAuthDetails");
+    if (!userDataStr) return null;
 
-  const data = JSON.parse(userDataStr);
-  const token = data?.token;  // ✅ EXACTLY where your token is
+    const data =
+      typeof userDataStr === "object" ? userDataStr : JSON.parse(userDataStr);
+    const token = data?.token;
 
-  if (token) {
-    console.log("token is:", token);
-    return { Authorization: "Bearer " + token };
+    if (token) {
+      return { Authorization: "Bearer " + token };
+    }
+  } catch (err) {
+    console.error("Failed to get authorization header:", err);
   }
 
   return null;

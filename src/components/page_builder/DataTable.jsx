@@ -181,6 +181,7 @@ const DataTable = (props) => {
         <PageTitle title={props.pageTitle} />
         <Box sx={{ display: "flex" }} gap={1}>
           <SearchField handleSearch={handleSearchTable} />
+          {props.extraToolbarActions}
           {props.canExport === true ? (
             <XLSDownload
               listURL={props.list_url}

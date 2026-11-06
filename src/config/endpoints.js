@@ -246,12 +246,29 @@ export const DOG_BREEDER_APPLICATION_CVO_LIST_URL =
    export const DOG_BREEDER_MY_APPLICATION_URL = "/dogbreeder/auth/registration-application/my-applications";
 
    export const REGISTRATION_INSPECTION_API_URL = "/petshop/auth/registration-inspection/";
+export const PET_SHOP_INSPECTION_REPORT_FORMAT_DOWNLOAD_URL =
+  "/petshop/auth/registration-inspection/download-report-format";
 export const PET_SHOP_INSPECTION_APPLICATION_URL =
   "/petshop/auth/registration-inspection/application/";
 export const PET_SHOP_INSPECTION_REPORT_VIEW_URL =
   "/petshop/auth/registration-inspection/view-report/";
 export const REGISTRATION_APPLICATION_STATUS_HISTORY_API_URL =
     "/petshop/auth/registration-application-status-history/application/";
+
+export const PET_SHOP_CERTIFICATE_GENERATE_URL =
+  "/petshop/auth/registration-certificate/generate/";
+export const PET_SHOP_CERTIFICATE_PREVIEW_URL =
+  "/petshop/auth/registration-certificate/preview/";
+export const PET_SHOP_CERTIFICATE_DOWNLOAD_URL =
+  "/petshop/auth/registration-certificate/download/";
+export const PET_SHOP_CERTIFICATE_DETAILS_URL =
+  "/petshop/auth/registration-certificate/details/";
+export const PET_SHOP_MY_CERTIFICATE_URL =
+  "/petshop/auth/registration-certificate/my-certificate/";
+export const PET_SHOP_CERTIFICATE_DRAFT_DETAILS_URL =
+  "/petshop/auth/registration-certificate/draft-details/";
+export const PET_SHOP_CERTIFICATE_DRAFT_PREVIEW_URL =
+  "/petshop/auth/registration-certificate/draft-preview/";
      export const DOG_BREEDER_MY_APPLICATION_API_URL =
   "/dogbreeder/auth/registration-application/";
 

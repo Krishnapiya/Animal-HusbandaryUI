@@ -15,6 +15,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 
 import Step5Preview from "../pet_shop_register/Step5Preview";
 import InspectionReportSection from "./InspectionReportSection";
+import PetShopCertificateCard from "../../components/PetShopCertificateCard";
 import { getHeader } from "../../utils";
 import { PET_SHOP_REGISTRATION_APPLICATION_VIEW_URL } from "../../config/endpoints";
 
@@ -231,6 +232,12 @@ const handleDownloadPdf = async () => {
           </Box>
         ) : (
           <>
+            <PetShopCertificateCard
+              applicationId={rowID}
+              applicationNumber={application?.applicationNumber}
+              applicationStatus={application?.status}
+              certificateData={application}
+            />
             <Step5Preview {...previewData} inspectionData={inspection} />
             {!inspection && <InspectionReportSection applicationId={rowID} />}
           </>

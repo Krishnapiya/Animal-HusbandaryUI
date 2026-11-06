@@ -3,7 +3,17 @@ import { addItem, getItemList, editSingleItem, addFormDataItem } from "./apiCall
 import { BASE_API_URL } from "./apiCall";
 import { callApi } from "./client";
 import { getHeader } from "../utils";
-import { REGISTRATION_INSPECTION_API_URL } from "../config/endpoints";
+import {
+  REGISTRATION_INSPECTION_API_URL,
+  PET_SHOP_INSPECTION_REPORT_FORMAT_DOWNLOAD_URL,
+  PET_SHOP_CERTIFICATE_GENERATE_URL,
+  PET_SHOP_CERTIFICATE_PREVIEW_URL,
+  PET_SHOP_CERTIFICATE_DOWNLOAD_URL,
+  PET_SHOP_CERTIFICATE_DETAILS_URL,
+  PET_SHOP_MY_CERTIFICATE_URL,
+  PET_SHOP_CERTIFICATE_DRAFT_DETAILS_URL,
+  PET_SHOP_CERTIFICATE_DRAFT_PREVIEW_URL,
+} from "../config/endpoints";
 import axios from "axios";
 export const getPetShopRegistrationDraft = async () => {
   return getItemList(PET_SHOP_REGISTRATION_DRAFT_URL);
@@ -336,5 +346,281 @@ export const downloadPetShopRegistrationApplication = async (
           ? "Application not found"
           : "Failed to download application package",
     };
+  }
+};
+
+export const downloadPetShopInspectionReportFormat = async () => {
+  try {
+    const response = await axios({
+      method: "GET",
+      baseURL: BASE_API_URL,
+      url: PET_SHOP_INSPECTION_REPORT_FORMAT_DOWNLOAD_URL,
+      headers: getHeader() || {},
+      responseType: "blob",
+    });
+
+    const blob = response.data;
+    const contentDisposition = response.headers?.["content-disposition"];
+    let fileName = "Pet_Shop_Inspection_Report_Format.pdf";
+
+    if (contentDisposition) {
+      const match = contentDisposition.match(/filename="?([^"]+)"?/i);
+      if (match?.[1]) {
+        fileName = match[1];
+      }
+    }
+
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = href;
+    link.setAttribute("download", fileName);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(href);
+
+    return { isSuccess: true };
+  } catch (error) {
+    console.error("Failed to download inspection report format:", error);
+    return {
+      isSuccess: false,
+      status: error.response?.status,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to download inspection report format",
+    };
+  }
+};
+
+export const generatePetShopCertificate = async (applicationId) => {
+  try {
+    const response = await axios({
+      method: "POST",
+      baseURL: BASE_API_URL,
+      url: `${PET_SHOP_CERTIFICATE_GENERATE_URL}${applicationId}`,
+      headers: getHeader() || {},
+    });
+    return {
+      isSuccess: true,
+      data:
+        response.data?.payLoad ||
+        response.data?.payload ||
+        response.data?.data ||
+        response.data,
+    };
+  } catch (error) {
+    console.error("Failed to generate certificate:", error);
+    return {
+      isSuccess: false,
+      status: error.response?.status,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to generate certificate",
+    };
+  }
+};
+
+export const getPetShopCertificateDetails = async (applicationId) => {
+  try {
+    const response = await axios({
+      method: "GET",
+      baseURL: BASE_API_URL,
+      url: `${PET_SHOP_CERTIFICATE_DETAILS_URL}${applicationId}`,
+      headers: getHeader() || {},
+    });
+    return {
+      isSuccess: true,
+      data:
+        response.data?.payLoad ||
+        response.data?.payload ||
+        response.data?.data ||
+        response.data,
+    };
+  } catch (error) {
+    return {
+      isSuccess: false,
+      status: error.response?.status,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to load certificate details",
+    };
+  }
+};
+
+export const getMyPetShopCertificate = async (applicationId) => {
+  try {
+    const response = await axios({
+      method: "GET",
+      baseURL: BASE_API_URL,
+      url: `${PET_SHOP_MY_CERTIFICATE_URL}${applicationId}`,
+      headers: getHeader() || {},
+    });
+    return {
+      isSuccess: true,
+      data:
+        response.data?.payLoad ||
+        response.data?.payload ||
+        response.data?.data ||
+        response.data,
+    };
+  } catch (error) {
+    return {
+      isSuccess: false,
+      status: error.response?.status,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to load my certificate",
+    };
+  }
+};
+
+export const fetchPetShopCertificateBlob = async (applicationId) => {
+  try {
+    const response = await axios({
+      method: "GET",
+      baseURL: BASE_API_URL,
+      url: `${PET_SHOP_CERTIFICATE_PREVIEW_URL}${applicationId}`,
+      headers: getHeader() || {},
+      responseType: "blob",
+    });
+    return response.data;
+  } catch (error) {
+    if (error.response?.data instanceof Blob) {
+      try {
+        const text = await error.response.data.text();
+        const json = JSON.parse(text);
+        const errorMsg = json.detail || json.message || "Unable to preview certificate";
+        const customError = new Error(errorMsg);
+        customError.response = error.response;
+        customError.status = error.response.status;
+        throw customError;
+      } catch (err) {
+        if (err.response) throw err;
+      }
+    }
+    throw error;
+  }
+};
+
+export const downloadPetShopCertificate = async (applicationId, defaultFileName) => {
+  try {
+    const response = await axios({
+      method: "GET",
+      baseURL: BASE_API_URL,
+      url: `${PET_SHOP_CERTIFICATE_DOWNLOAD_URL}${applicationId}`,
+      headers: getHeader() || {},
+      responseType: "blob",
+    });
+
+    const blob = response.data;
+    const contentDisposition = response.headers?.["content-disposition"];
+    let fileName = defaultFileName || `PetShop_Certificate_${applicationId}.pdf`;
+
+    if (contentDisposition) {
+      const match = contentDisposition.match(/filename="?([^"]+)"?/i);
+      if (match?.[1]) {
+        fileName = match[1];
+      }
+    }
+
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = href;
+    link.setAttribute("download", fileName);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(href);
+
+    return { isSuccess: true, fileName };
+  } catch (error) {
+    console.error("Failed to download certificate:", error);
+    let errorMessage = "Failed to download certificate";
+    if (error.response?.data instanceof Blob) {
+      try {
+        const text = await error.response.data.text();
+        const json = JSON.parse(text);
+        errorMessage = json.detail || json.message || errorMessage;
+      } catch {
+        // Keep fallback message if blob cannot be decoded as json
+      }
+    } else if (error.response?.data?.message) {
+      errorMessage = error.response.data.message;
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+
+    return {
+      isSuccess: false,
+      status: error.response?.status,
+      message: errorMessage,
+    };
+  }
+};
+
+export const getPetShopCertificatePreviewUrl = (applicationId) => {
+  const baseUrl = (BASE_API_URL || "http://localhost:8083").replace(/\/+$/, "");
+  return `${baseUrl}${PET_SHOP_CERTIFICATE_PREVIEW_URL}${applicationId}`;
+};
+export const getPetShopCertificateDraftDetails = async (applicationId) => {
+  try {
+    const response = await axios({
+      method: "GET",
+      baseURL: BASE_API_URL,
+      url: `${PET_SHOP_CERTIFICATE_DRAFT_DETAILS_URL}${applicationId}`,
+      headers: getHeader() || {},
+    });
+    return {
+      isSuccess: true,
+      data:
+        response.data?.payLoad ||
+        response.data?.payload ||
+        response.data?.data ||
+        response.data,
+    };
+  } catch (error) {
+    let errorMessage = "Failed to load draft certificate details";
+    if (error.response?.data?.message) {
+      errorMessage = error.response.data.message;
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+    return {
+      isSuccess: false,
+      status: error.response?.status,
+      message: errorMessage,
+    };
+  }
+};
+
+export const fetchPetShopCertificateDraftBlob = async (applicationId) => {
+  try {
+    const response = await axios({
+      method: "GET",
+      baseURL: BASE_API_URL,
+      url: `${PET_SHOP_CERTIFICATE_DRAFT_PREVIEW_URL}${applicationId}`,
+      headers: getHeader() || {},
+      responseType: "blob",
+    });
+    return response.data;
+  } catch (error) {
+    if (error.response?.data instanceof Blob) {
+      try {
+        const text = await error.response.data.text();
+        const json = JSON.parse(text);
+        const errorMsg = json.detail || json.message || "Unable to preview draft certificate";
+        const customError = new Error(errorMsg);
+        customError.response = error.response;
+        customError.status = error.response.status;
+        throw customError;
+      } catch (err) {
+        if (err.response) throw err;
+      }
+    }
+    throw error;
   }
 };

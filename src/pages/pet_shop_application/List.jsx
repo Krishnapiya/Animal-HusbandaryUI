@@ -10,11 +10,25 @@ import HistoryIcon from "@mui/icons-material/History";
 import PetShopStatusHistoryDialog from "../../components/PetShopStatusHistoryDialog";
 import Button from "@mui/material/Button";
 import VisibilityIcon from "@mui/icons-material/Visibility";
+import DownloadIcon from "@mui/icons-material/Download";
+import VerifiedIcon from "@mui/icons-material/Verified";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
+import Chip from "@mui/material/Chip";
+import Typography from "@mui/material/Typography";
+import CircularProgress from "@mui/material/CircularProgress";
+
 import AssignmentIcon from "@mui/icons-material/Assignment";
+import { toast } from "material-react-toastify";
 import PetShopInspectionReportDialog from "../../components/PetShopInspectionReportDialog";
+import PetShopCertificatePreviewDialog from "../../components/PetShopCertificatePreviewDialog";
+import PetShopCertificateApprovalDialog from "../../components/PetShopCertificateApprovalDialog";
+import {
+  generatePetShopCertificate,
+  downloadPetShopCertificate,
+} from "../../api-client/petShopRegistration";
 
 const normalizeStatusName = (value) => {
   const raw =
@@ -52,9 +66,81 @@ const List = (props) => {
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [selectedReportRow, setSelectedReportRow] = useState(null);
 
+  // Certificate state
+  const [generatedCertificates, setGeneratedCertificates] = useState({});
+  const [generatingId, setGeneratingId] = useState(null);
+  const [downloadingId, setDownloadingId] = useState(null);
+  const [confirmGenerateRow, setConfirmGenerateRow] = useState(null);
+  const [previewCertRow, setPreviewCertRow] = useState(null);
+
   const handleOpenReportModal = (row) => {
     setSelectedReportRow(row);
     setReportDialogOpen(true);
+  };
+
+  const handlePromptGenerate = (row) => {
+    setConfirmGenerateRow(row);
+  };
+
+  const handleConfirmGenerate = async () => {
+    if (!confirmGenerateRow) return;
+    const targetRow = confirmGenerateRow;
+    setGeneratingId(targetRow.id);
+    try {
+      const res = await generatePetShopCertificate(targetRow.id);
+      if (res?.isSuccess) {
+        toast.success(
+          `Certificate ${res.data?.certificateNumber || ""} generated successfully!`
+        );
+        setGeneratedCertificates((prev) => ({
+          ...prev,
+          [targetRow.id]: res.data,
+        }));
+        setConfirmGenerateRow(null);
+        if (typeof props.handleRefreshTable === "function") {
+          props.handleRefreshTable();
+        }
+      } else {
+        toast.error(res?.message || "Failed to generate certificate");
+      }
+    } catch (err) {
+      console.error("Error generating certificate:", err);
+      toast.error(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Failed to generate certificate"
+      );
+    } finally {
+      setGeneratingId(null);
+    }
+  };
+
+  const handlePreviewCert = (row, certNumber) => {
+    setPreviewCertRow({
+      id: row.id,
+      certificateNumber: certNumber,
+      applicationNumber: row.applicationNumber,
+    });
+  };
+
+  const handleDownloadCert = async (row, certNumber) => {
+    setDownloadingId(row.id);
+    try {
+      const res = await downloadPetShopCertificate(
+        row.id,
+        certNumber ? `${certNumber}.pdf` : undefined
+      );
+      if (res?.isSuccess) {
+        toast.success("Certificate downloaded successfully");
+      } else {
+        toast.error(res?.message || "Failed to download certificate");
+      }
+    } catch (err) {
+      console.error("Certificate download error:", err);
+      toast.error("Failed to download certificate");
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   return (
@@ -78,10 +164,11 @@ const List = (props) => {
               </TableCell>
             ))}
 
-           <TableCell align="center">View</TableCell>
+            <TableCell align="center">View</TableCell>
             <TableCell align="center">History</TableCell>
             <TableCell align="center">Report</TableCell>
-<TableCell align="center">Actions</TableCell>
+            <TableCell align="center">Certificate Generation</TableCell>
+            <TableCell align="center">Actions</TableCell>
           </TableRow>
         </TableHead>
 
@@ -141,6 +228,113 @@ const List = (props) => {
                       </IconButton>
                     </span>
                   </Tooltip>
+                </TableCell>
+
+                <TableCell align="center">
+                  {(() => {
+                    const statusCode = String(
+                      row?.status?.statusCode || row?.statusCode || ""
+                    ).toUpperCase();
+                    const isApproved =
+                      statusCode === "APPLICATION_APPROVED" ||
+                      matchesStatus(status, "application approved", "approved");
+
+                    const certData = generatedCertificates[row.id];
+                    const certNumber = certData?.certificateNumber || row?.certificateNumber;
+                    const hasCert = Boolean(
+                      certData ||
+                      row?.hasCertificate === true ||
+                      (certNumber && typeof certNumber === "string" && certNumber.trim() !== "" && certNumber !== "null")
+                    );
+
+                    if (!isApproved) {
+                      return (
+                        <Typography variant="body2" color="text.secondary">
+                          -
+                        </Typography>
+                      );
+                    }
+
+                    if (hasCert) {
+                      return (
+                        <Stack direction="column" spacing={0.5} alignItems="center">
+                          {certNumber && (
+                            <Chip
+                              label={certNumber}
+                              size="small"
+                              color="primary"
+                              variant="outlined"
+                              sx={{
+                                fontWeight: 700,
+                                fontSize: "0.75rem",
+                                height: "22px",
+                              }}
+                            />
+                          )}
+                          <Stack direction="row" spacing={0.5} justifyContent="center">
+                            <Button
+                              variant="outlined"
+                              size="small"
+                              color="info"
+                              startIcon={<VisibilityIcon sx={{ fontSize: "15px !important" }} />}
+                              sx={{
+                                fontSize: "11px",
+                                py: "2px",
+                                px: "6px",
+                                minWidth: "auto",
+                              }}
+                              onClick={() => handlePreviewCert(row, certNumber)}
+                            >
+                              PREVIEW
+                            </Button>
+                            <Button
+                              variant="contained"
+                              size="small"
+                              color="primary"
+                              startIcon={<DownloadIcon sx={{ fontSize: "15px !important" }} />}
+                              sx={{
+                                fontSize: "11px",
+                                py: "2px",
+                                px: "6px",
+                                minWidth: "auto",
+                              }}
+                              disabled={downloadingId === row.id}
+                              onClick={() => handleDownloadCert(row, certNumber)}
+                            >
+                              {downloadingId === row.id ? "..." : "DOWNLOAD"}
+                            </Button>
+                          </Stack>
+                        </Stack>
+                      );
+                    }
+
+                    return (
+                      <Button
+                        variant="contained"
+                        color="primary"
+                        size="small"
+                        startIcon={
+                          generatingId === row.id ? (
+                            <CircularProgress size={14} color="inherit" />
+                          ) : (
+                            <VerifiedIcon sx={{ fontSize: "16px !important" }} />
+                          )
+                        }
+                        sx={{
+                          fontSize: "11px",
+                          py: "4px",
+                          px: "8px",
+                          textTransform: "uppercase",
+                          fontWeight: 600,
+                          whiteSpace: "nowrap",
+                        }}
+                        disabled={generatingId === row.id}
+                        onClick={() => handlePromptGenerate(row)}
+                      >
+                        {generatingId === row.id ? "GENERATING..." : "GENERATE CERTIFICATE"}
+                      </Button>
+                    );
+                  })()}
                 </TableCell>
 
                 <TableCell align="center">
@@ -272,6 +466,24 @@ const List = (props) => {
         }}
         applicationId={selectedReportRow?.id}
         applicationNumber={selectedReportRow?.applicationNumber}
+      />
+
+      {/* Certificate Preview Dialog */}
+      <PetShopCertificatePreviewDialog
+        open={Boolean(previewCertRow)}
+        onClose={() => setPreviewCertRow(null)}
+        applicationId={previewCertRow?.id}
+        certificateNumber={previewCertRow?.certificateNumber}
+        applicationNumber={previewCertRow?.applicationNumber}
+      />
+
+      {/* Generate Certificate Approval & Preview Modal */}
+      <PetShopCertificateApprovalDialog
+        open={Boolean(confirmGenerateRow)}
+        onClose={() => !generatingId && setConfirmGenerateRow(null)}
+        onConfirm={handleConfirmGenerate}
+        row={confirmGenerateRow}
+        generating={Boolean(generatingId)}
       />
     </>
   );

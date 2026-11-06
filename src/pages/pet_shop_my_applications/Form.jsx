@@ -8,11 +8,13 @@ import Typography from "@mui/material/Typography";
 import {
   downloadPetShopRegistrationApplication,
   getPetShopInspection,
+  getMyPetShopCertificate,
 } from "../../api-client/petShopRegistration";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import DownloadIcon from "@mui/icons-material/Download";
 
 import Step5Preview from "../pet_shop_register/Step5Preview";
+import PetShopCertificateCard from "../../components/PetShopCertificateCard";
 import { getHeader } from "../../utils";
 import { PET_SHOP_REGISTRATION_APPLICATION_VIEW_URL } from "../../config/endpoints";
 
@@ -116,6 +118,7 @@ const preparePreviewData = (application) => {
 const Form = ({ rowID, onClose }) => {
   const [application, setApplication] = useState(null);
   const [inspection, setInspection] = useState(null);
+  const [certificate, setCertificate] = useState(null);
   const [loading, setLoading] = useState(false);
   const previewRef = useRef(null);
 
@@ -172,6 +175,41 @@ const Form = ({ rowID, onClose }) => {
 
         setApplication(applicationData);
 
+        // Fetch certificate details if approved
+        const statusStr = String(
+          applicationData?.status?.name ||
+            applicationData?.status?.statusCode ||
+            applicationData?.status ||
+            ""
+        ).toLowerCase();
+        if (
+          statusStr.includes("approved") ||
+          applicationData?.hasCertificate ||
+          applicationData?.certificateNumber
+        ) {
+          try {
+            const certRes = await getMyPetShopCertificate(rowID);
+            if (certRes?.isSuccess && certRes?.data) {
+              setCertificate(certRes.data);
+            } else if (applicationData?.certificateNumber) {
+              setCertificate({
+                certificateNumber: applicationData.certificateNumber,
+                issueDate: applicationData.certificateIssueDate,
+                hasCertificate: true,
+              });
+            }
+          } catch (certErr) {
+            console.warn("Could not load certificate data:", certErr);
+            if (applicationData?.certificateNumber) {
+              setCertificate({
+                certificateNumber: applicationData.certificateNumber,
+                issueDate: applicationData.certificateIssueDate,
+                hasCertificate: true,
+              });
+            }
+          }
+        }
+
         try {
           const inspRes = await getPetShopInspection(rowID);
           if (inspRes?.isSuccess) {
@@ -226,7 +264,15 @@ const handleDownloadPdf = async () => {
             <Typography>No application found.</Typography>
           </Box>
         ) : (
-          <Step5Preview {...previewData} inspectionData={inspection} />
+          <>
+            <PetShopCertificateCard
+              applicationId={rowID}
+              applicationNumber={application?.applicationNumber}
+              applicationStatus={application?.status}
+              certificateData={certificate || application}
+            />
+            <Step5Preview {...previewData} inspectionData={inspection} />
+          </>
         )}
       </Box>
 
