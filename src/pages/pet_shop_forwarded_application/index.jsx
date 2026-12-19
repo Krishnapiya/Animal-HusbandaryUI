@@ -3,7 +3,7 @@ import FormDialog from "../../components/page_builder/FormDialog";
 import Form from "./Form";
 import Filter from "./Filter";
 import List from "./List";
-import { scheduleInspection ,uploadInspectionReport, } from "../../api-client/petShopRegistration";
+import { scheduleInspection, uploadInspectionReport, downloadPetShopInspectionReportFormat } from "../../api-client/petShopRegistration";
 import UploadInspectionReportForm from "./UploadInspectionReportForm";
 import { useAuthz } from "../../context/AuthzContext";
 import {
@@ -21,6 +21,8 @@ import DialogTitle from "@mui/material/DialogTitle";
 import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import DownloadIcon from "@mui/icons-material/Download";
 import ScheduleInspectionForm from "./ScheduleInspectionForm";
 
 const PetShopApplicationPage = () => {
@@ -32,6 +34,24 @@ const [openReportDialog, setOpenReportDialog] = useState(false);
 const [selectedReportApplicationId, setSelectedReportApplicationId] =
   useState(null);
 const [listRefreshKey, setListRefreshKey] = useState(0);
+const [downloadingFormat, setDownloadingFormat] = useState(false);
+
+const handleDownloadReportFormat = async () => {
+  try {
+    setDownloadingFormat(true);
+    const response = await downloadPetShopInspectionReportFormat();
+    if (!response?.isSuccess) {
+      toast.error(response?.message || "Failed to download report format");
+      return;
+    }
+    toast.success("Pet Shop Inspection Report Format downloaded");
+  } catch (error) {
+    console.error(error);
+    toast.error("Failed to download report format");
+  } finally {
+    setDownloadingFormat(false);
+  }
+};
 
 const handleScheduleInspection = (id) => {
   setSelectedApplicationId(id);
@@ -47,7 +67,8 @@ const handleInspectionSubmit = async (inspectionData) => {
     const response = await scheduleInspection({
       applicationId: inspectionData.applicationId,
       inspectionDate: inspectionData.inspectionDate,
-      inspectionRemarks: inspectionData.remarks,
+      inspectionRemarks: inspectionData.remarks || inspectionData.inspectionRemarks,
+      inspectionDateVisible: Boolean(inspectionData.inspectionDateVisible),
     });
 
     if (!response?.isSuccess) {
@@ -79,17 +100,34 @@ const handleCloseReportDialog = () => {
 
 const handleReportSubmit = async (reportData) => {
   try {
-    await uploadInspectionReport({
+    const response = await uploadInspectionReport({
       applicationId: reportData.applicationId,
       reportFile: reportData.reportFile,
       remarks: reportData.remarks,
       recommendation: reportData.recommendation,
     });
 
+    if (!response?.isSuccess) {
+      const message =
+        response?.data?.resultString ||
+        response?.data?.message ||
+        response?.data?.detail ||
+        response?.data?.error ||
+        "Failed to upload inspection report";
+      toast.error(message);
+      return;
+    }
+
     handleCloseReportDialog();
     setListRefreshKey((current) => current + 1);
   } catch (error) {
     console.error(error);
+    toast.error(
+      error?.response?.data?.message ||
+        error?.response?.data?.detail ||
+        error?.message ||
+        "Failed to upload inspection report"
+    );
   }
 };
 
@@ -170,7 +208,41 @@ return (
       canDelete={canDelete}
       canExport={can(PET_SHOP_FORWARDED_APPLICATION_PATH, "export")}
       handleScheduleInspection={handleScheduleInspection}
-handleUploadReport={handleUploadReport}
+      handleUploadReport={handleUploadReport}
+      extraToolbarActions={
+        <Button
+          variant="contained"
+          color="primary"
+          size="small"
+          startIcon={
+            <DownloadIcon
+              sx={{
+                fontSize: "16px !important",
+                width: 16,
+                height: 16,
+              }}
+            />
+          }
+          onClick={handleDownloadReportFormat}
+          disabled={downloadingFormat}
+          sx={{
+            height: 33,
+            px: { xs: 1, sm: 1.5 },
+            py: 0.5,
+            fontSize: "11.5px",
+            lineHeight: 1.2,
+            fontWeight: 600,
+            whiteSpace: "nowrap",
+            textTransform: "none",
+            borderRadius: 1.5,
+            alignSelf: "center",
+            my: "auto",
+            flexShrink: 0,
+          }}
+        >
+          {downloadingFormat ? "DOWNLOADING..." : "DOWNLOAD REPORT FORMAT"}
+        </Button>
+      }
     >
       <Filter />
 
